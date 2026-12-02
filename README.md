@@ -7,12 +7,35 @@
 
 ---
 
-## Why ParSettle?
+## The Problem: The Everyday Stress of Getting Paid in Crypto
 
 Most crypto payment tools look like trading terminals — token mints, slippage sliders, and liquidity charts that intimidate everyday shoppers. **ParSettle** is built around a single consumer-grade question: *"Could someone new to crypto use it without help?"*
 
-- **Merchants** pick their everyday currency (`NGN`, `USD`, `EUR`, `GBP`, `PHP`, `CAD`), enter a price, and share a link, QR code, or Solana Blink. They always settle in `USDC`.
-- **Customers** see the exact local price, connect their Solana wallet, pick any token they already hold, get a plain-English **Rug Shield** safety verdict (`GREEN`, `YELLOW`, or `RED`), and pay in one click.
+- **For Merchants & Freelancers (`NGN`, `EUR`, `GBP`, `PHP`, `CAD`, `USD`):** Pricing in local currency means constantly doing manual FX math, chasing clients to swap into `USDC` first, or risking getting paid in a volatile, illiquid token that loses value the moment you try to cash out.
+- **For Customers & First-Time Users:** People often hold `SOL`, `JUP`, `BONK`, or other SPL tokens instead of `USDC`. Being forced to leave checkout, open a DEX, decode slippage/liquidity jargon, and swap manually causes abandoned payments and costly mistakes.
+- **How ParSettle Removes the Stress:** Merchants price in their own currency and settle in `USDC`. Customers pay with any token they already hold—while CoinGecko's live on-chain data runs an invisible **Rug Shield** that translates complex token risk into one plain-English `GREEN`, `YELLOW`, or `RED` answer.
+
+---
+
+## How to Use the Live App (`https://parsettle.vercel.app`)
+
+Follow this quick walkthrough in under 60 seconds:
+
+### For Merchants (Create an Invoice in 10 Seconds)
+1. Open [https://parsettle.vercel.app](https://parsettle.vercel.app).
+2. Choose your local currency (`NGN`, `USD`, `EUR`, `GBP`, `PHP`, or `CAD`) and enter the amount (e.g., `₦50,000`). ParSettle fetches the live `USDC` equivalent via CoinGecko Pro API.
+3. Connect your Solana wallet (or paste your Solana address) and add an optional item note.
+4. Copy the generated **Checkout Link**, **QR Code**, or **Solana Blink** and send it to your customer.
+
+### For Customers (Pay With Any Token, Zero Jargon)
+1. Open the merchant's `/pay` link (or scan the QR code / open the Solana Blink).
+2. Connect Phantom or Solflare to see your live `SOL` and SPL token balances.
+3. Select any token you want to pay with. ParSettle's **Rug Shield** instantly checks live CoinGecko liquidity, verification, holder concentration, and on-chain freeze authority:
+   - **GREEN:** Safe to pay — click **Pay Now** to swap atomically via Jupiter Swap V2 and settle `USDC` directly to the merchant.
+   - **YELLOW:** Thin market depth — see the plain-English conversion warning before deciding.
+   - **RED:** Unsafe or unlisted token — blocked automatically so neither side gets burned.
+
+> **Quick Judge Test Tip:** You can test the live **Rug Shield** immediately via `/api/token-check` or on `/pay` by comparing a verified liquid token like **JUP** (`JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN` -> `GREEN`) against an unlisted mint (`JUPyiwrYJF3MLUTXZerAtvZr7A76bJKA2T7NAszzCTJJ` -> `RED`).
 
 ---
 
