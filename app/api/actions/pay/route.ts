@@ -44,12 +44,24 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 200, headers: BLINK_CORS_HEADERS });
 }
 
+const DEFAULT_DEMO_MERCHANT = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
+const DEFAULT_DEMO_AMOUNT = 100;
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const merchant = sp.get("merchant")?.trim() ?? "";
-  const amountRaw = Number(sp.get("amount") ?? "0");
+  const hasMerchant = sp.has("merchant");
+  const hasAmount = sp.has("amount");
+  const merchant = hasMerchant
+    ? sp.get("merchant")?.trim() ?? ""
+    : DEFAULT_DEMO_MERCHANT;
+  const amountRaw = hasAmount
+    ? Number(sp.get("amount")?.trim() || "NaN")
+    : DEFAULT_DEMO_AMOUNT;
   const currencyRaw = (sp.get("currency") ?? "USD").toUpperCase();
-  const note = sp.get("note")?.trim() || "ParSettle Checkout";
+  const isDefaultDemo = !hasMerchant && !hasAmount;
+  const note =
+    sp.get("note")?.trim() ||
+    (isDefaultDemo ? "ParSettle Demo Invoice" : "ParSettle Checkout");
 
   if (!merchant || !Number.isFinite(amountRaw) || amountRaw <= 0) {
     return NextResponse.json(
