@@ -7,7 +7,7 @@
 
 *Instant fiat-denominated Solana USDC invoicing (NGN, USD, EUR) that locks live CoinGecko FX rates into shareable Solana Blinks so global freelancers and merchants get paid the exact amount in one click.*
 
-**[Live App](https://parsettle.vercel.app)** | **[▶ Watch 3-Min Demo Video](https://youtu.be/cuLKan7HyVM)** | **[Solana Blink (`actions.json`)](https://parsettle.vercel.app/actions.json)** | **[Default Blink Endpoint](https://parsettle.vercel.app/api/actions/pay)**
+**[Live App](https://parsettle.vercel.app)** | **[▶ Watch 3-Min Demo Video](https://youtu.be/cuLKan7HyVM)** | **[Solana Blink (`actions.json`)](https://parsettle.vercel.app/actions.json)** | **[Default Blink Endpoint](https://parsettle.vercel.app/api/actions/pay)** | **[GitHub](https://github.com/JimmyOgb/parsettle)**
 
 [![Watch 3-Minute Live Demo](https://img.youtube.com/vi/cuLKan7HyVM/maxresdefault.jpg)](https://youtu.be/cuLKan7HyVM)
 
@@ -15,11 +15,11 @@
 
 ---
 
-## Why This Exists (Problem → Real-World Product)
+## Why People Would Use This Next Week (Usefulness & Real-World Fit)
 
 Global freelancers and merchants in emerging markets price invoices in local currencies (`NGN`, `USD`, `EUR`, `GBP`, `PHP`, `CAD`), yet crypto checkout tools force them to do manual FX math while forcing customers to leave checkout, swap `SOL` or SPL tokens on a DEX, and risk sending illiquid tokens. **ParSettle** lets merchants create a fiat-denominated invoice in 10 seconds and settle atomically in `USDC`, while customers pay with any token they already hold behind a plain-English **Rug Shield** (`GREEN` / `YELLOW` / `RED`).
 
-**What Makes It Production-Grade**
+### Cache TTL Notes
 - **Live CoinGecko Pro & Onchain Data:** Real-time `USDC` FX rates, batched wallet SPL token prices, pool depth, and holder concentration with zero hardcoded prices or mocks.
 - **Server-Side Key Proxying:** `COINGECKO_API_KEY` and `JUPITER_API_KEY` remain strictly on the server inside Next.js Route Handlers.
 - **Vercel Edge Caching:** `Cache-Control: public, s-maxage=...` headers paired with 20–60s server TTL caching (`lib/coingecko.ts`) prevent rate-limit spikes under load.
@@ -28,7 +28,7 @@ Global freelancers and merchants in emerging markets price invoices in local cur
 
 ---
 
-## 60-Second Judge Verification Guide
+## 60-Second Judge Verification Guide (Live Production First)
 
 Verify the live deployment at **[https://parsettle.vercel.app](https://parsettle.vercel.app)**:
 
@@ -45,7 +45,7 @@ Verify the live deployment at **[https://parsettle.vercel.app](https://parsettle
 
 ---
 
-## Architecture & CoinGecko API Integration
+## CoinGecko Data at Work (Architecture & Endpoints)
 
 ```mermaid
 flowchart LR
@@ -61,7 +61,7 @@ flowchart LR
 | `/onchain/simple/networks/solana/token_price/{addresses}` | Batched live USD prices for customer wallet SPL tokens via `/api/token-prices` | 20s |
 | `/onchain/networks/solana/tokens/{address}/info` | Token verification metadata (`gt_verified`, `gt_score`) for Rug Shield (`/api/token-check`) | 30s |
 | `/onchain/networks/solana/tokens/{address}/pools?page=1` | Live pool liquidity depth and 24h volatility for Rug Shield (`/api/token-check`) | 30s |
-| `/onchain/networks/solana/tokens/{address}/top_holders` | Top-10 holder concentration check for Rug Shield (`/api/token-check`) | 30s |
+| `/onchain/networks/solana/tokens/{address}/top_holders` | Top-10 holder concentration check for Rug Shield (/api/token-check) | 60s server TTL |
 
 **Data by Coingecko API**
 
@@ -95,13 +95,23 @@ flowchart LR
 - **Downloadable PDF Receipts:** Generate tax-ready PDF payment receipts stamped with exact CoinGecko FX rates and Solana transaction signatures.
 - **Local Fiat Off-Ramp Bridges:** One-click `USDC` → local bank payout integrations (`NGN`, `EUR`, `PHP`) directly from the merchant settlement screen.
 
----
+## Cache TTL Notes
 
-## Local Development
+Cache behavior in code: /api/rates returns s-maxage=60 and stale-while-revalidate=30; /api/token-prices returns 20/10 seconds; /api/token-check returns 30/15 seconds. CoinGecko requests additionally use server TTLs of 20–60 seconds. These headers are route-specific.
 
-```bash
+## Run Locally (Reproducible Setup)
+
+~~~bash
 git clone https://github.com/JimmyOgb/parsettle.git
-cd parsettle && cp .env.example .env.local
-npm install --legacy-peer-deps
+cd parsettle
+cp .env.example .env.local
+npm install
 npm run dev
-```
+~~~
+
+| Environment variable | Purpose |
+| --- | --- |
+| COINGECKO_API_KEY | Server-side CoinGecko Pro authentication |
+| JUPITER_API_KEY | Server-side Jupiter Swap V2 authentication |
+| NEXT_PUBLIC_SOLANA_RPC_URL | Solana RPC URL for chain access |
+| NEXT_PUBLIC_APP_URL | Canonical origin for generated checkout and Blink links |
