@@ -29,29 +29,13 @@ interface RatesResponse {
   error?: string;
 }
 
-export interface InvoicePreset {
-  key: number;
-  currency: SupportedCurrencyCode;
-  amount: string;
-  merchant: string;
-  note: string;
-}
-
-export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null }) {
+export function MerchantInvoiceForm() {
   const { publicKey } = useWallet();
 
   const [currency, setCurrency] = useState<SupportedCurrencyCode>("NGN");
   const [amountInput, setAmountInput] = useState<string>("25000");
   const [merchantAddress, setMerchantAddress] = useState<string>("");
   const [note, setNote] = useState<string>("");
-
-  useEffect(() => {
-    if (!preset) return;
-    setCurrency(preset.currency);
-    setAmountInput(preset.amount);
-    setMerchantAddress(preset.merchant);
-    setNote(preset.note);
-  }, [preset]);
 
   const [rates, setRates] = useState<Record<
     SupportedCurrencyCode,
@@ -149,19 +133,14 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
+    <div className="grid gap-8 lg:grid-cols-12">
       {/* Left: Invoice Form */}
-      <section className="lg:col-span-7 rounded-xl border border-[#1A202C] bg-[#111622] p-6 sm:p-7">
-        <div className="mb-6 border-b border-[#1A202C] pb-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold tracking-tight text-slate-100">
-              Create Local-Currency Invoice
-            </h2>
-            <span className="rounded border border-[#1A202C] bg-[#0B0E14] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              USDC Settlement
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-slate-400">
+      <section className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Create a Local-Currency Invoice
+          </h1>
+          <p className="mt-1.5 text-sm text-slate-600">
             Price your item in everyday currency. Your customer can pay with any
             Solana token, and you settle in USDC.
           </p>
@@ -173,7 +152,7 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
             <div className="sm:col-span-2">
               <label
                 htmlFor="currency"
-                className="block font-mono text-xs font-medium uppercase tracking-wider text-slate-400"
+                className="block text-sm font-medium text-slate-700"
               >
                 Currency
               </label>
@@ -183,7 +162,7 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
                 onChange={(e) =>
                   setCurrency(e.target.value as SupportedCurrencyCode)
                 }
-                className="mt-1.5 w-full rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3 py-2.5 text-sm font-medium text-slate-100 focus:border-[#10B981] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               >
                 {SUPPORTED_CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -196,7 +175,7 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
             <div className="sm:col-span-3">
               <label
                 htmlFor="amount"
-                className="block font-mono text-xs font-medium uppercase tracking-wider text-slate-400"
+                className="block text-sm font-medium text-slate-700"
               >
                 Amount ({CURRENCY_MAP[currency].symbol})
               </label>
@@ -208,42 +187,36 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
                 placeholder="0.00"
                 value={amountInput}
                 onChange={(e) => setAmountInput(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3.5 py-2.5 font-mono text-base font-semibold tabular-nums text-slate-100 focus:border-[#10B981] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               />
             </div>
           </div>
 
           {/* Live USDC Settlement Preview */}
-          <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-4 py-3">
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-3">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-medium text-slate-300">
-                Estimated USDC Settlement
+              <span className="font-medium text-emerald-900">
+                You will settle in USDC
               </span>
               {ratesLoading ? (
-                <span className="font-mono text-xs text-slate-400">
-                  Loading live rate…
-                </span>
+                <span className="text-emerald-700">Loading live rate…</span>
               ) : ratesError ? (
-                <span className="font-mono text-xs font-medium text-rose-400">
-                  {ratesError}
-                </span>
+                <span className="text-rose-600 font-medium">{ratesError}</span>
               ) : usdcEquivalent !== null ? (
-                <span className="font-mono text-base font-semibold tabular-nums text-[#10B981]">
+                <span className="text-base font-bold text-emerald-700">
                   ≈ {usdcEquivalent.toFixed(2)} USDC
                 </span>
               ) : (
-                <span className="font-mono text-xs text-slate-500">
-                  Enter a valid amount
-                </span>
+                <span className="text-slate-500">Enter a valid amount</span>
               )}
             </div>
-            <div className="mt-1.5 flex items-center justify-between font-mono text-[11px] tabular-nums text-slate-400">
+            <div className="mt-1 flex items-center justify-between text-xs text-emerald-800/80">
               <span>
                 {liveRate
                   ? `1 USDC = ${formatFiat(liveRate, currency)}`
                   : "Live rate from CoinGecko"}
               </span>
-              <span className="text-slate-500">Data by CoinGecko API</span>
+              <span className="font-medium">Data by Coingecko API</span>
             </div>
           </div>
 
@@ -252,15 +225,15 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
             <div className="flex items-center justify-between">
               <label
                 htmlFor="merchant"
-                className="block font-mono text-xs font-medium uppercase tracking-wider text-slate-400"
+                className="block text-sm font-medium text-slate-700"
               >
-                Solana Settlement Address
+                Your Solana Settlement Address
               </label>
               {publicKey && (
                 <button
                   type="button"
                   onClick={() => setMerchantAddress(publicKey.toBase58())}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#10B981] hover:text-emerald-400"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800"
                 >
                   <Wallet className="h-3.5 w-3.5" />
                   Use connected wallet
@@ -270,14 +243,14 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
             <input
               id="merchant"
               type="text"
-              placeholder="Paste Solana settlement address (e.g. 9WzD...)"
+              placeholder="Paste your Solana wallet address (e.g. 7xKX...)"
               value={merchantAddress}
               onChange={(e) => setMerchantAddress(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3.5 py-2.5 font-mono text-xs text-slate-100 placeholder:text-slate-600 focus:border-[#10B981] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
             {merchantAddress.trim() && !isMerchantValid && (
-              <p className="mt-1.5 font-mono text-xs text-rose-400">
-                Invalid Solana wallet address (must be valid Base58 public key).
+              <p className="mt-1 text-xs text-rose-600">
+                Please enter a valid Solana wallet address.
               </p>
             )}
           </div>
@@ -286,84 +259,82 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
           <div>
             <label
               htmlFor="note"
-              className="block font-mono text-xs font-medium uppercase tracking-wider text-slate-400"
+              className="block text-sm font-medium text-slate-700"
             >
-              Invoice Reference{" "}
-              <span className="font-normal lowercase text-slate-500">
-                (optional)
-              </span>
+              Item or Invoice Note{" "}
+              <span className="font-normal text-slate-400">(optional)</span>
             </label>
             <input
               id="note"
               type="text"
               maxLength={80}
-              placeholder="e.g. Q4 Design Retainer #104"
+              placeholder="e.g. Design Retainer, Espresso & Croissant, Order #104"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-[#10B981] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
             />
           </div>
         </div>
       </section>
 
       {/* Right: Shareable Invoice, QR & Blink */}
-      <section className="lg:col-span-5 flex flex-col justify-between rounded-xl border border-[#1A202C] bg-[#111622] p-6 sm:p-7">
+      <section className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <div>
-          <div className="mb-4 flex items-center justify-between border-b border-[#1A202C] pb-4">
-            <h2 className="text-base font-semibold text-slate-100">
-              Settlement Payload
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-slate-900">
+              Ready to Share
             </h2>
-            <span className="rounded border border-[#1A202C] bg-[#0B0E14] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-slate-400">
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
               QR + Blink
             </span>
           </div>
 
           {checkoutUrl ? (
-            <div className="space-y-4">
-              <div className="flex flex-col items-center rounded-xl border border-[#1A202C] bg-[#0B0E14] p-5">
-                <div className="rounded-lg bg-white p-2.5">
+            <div className="space-y-5">
+              <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                <div className="rounded-xl bg-white p-3 shadow-sm">
                   <QRCodeSVG
                     value={checkoutUrl}
-                    size={160}
+                    size={176}
                     level="M"
                     includeMargin={false}
                   />
                 </div>
-                <p className="mt-3 text-center font-mono text-sm font-semibold tabular-nums text-slate-100">
+                <p className="mt-3 text-center text-sm font-semibold text-slate-900">
                   {formatFiat(parsedAmount, currency)}
                   {usdcEquivalent !== null && (
-                    <span className="ml-1.5 font-normal text-[#10B981]">
+                    <span className="ml-1.5 font-normal text-slate-500">
                       ({usdcEquivalent.toFixed(2)} USDC)
                     </span>
                   )}
                 </p>
                 {note.trim() && (
-                  <p className="mt-0.5 text-center text-xs text-slate-400">
+                  <p className="mt-0.5 text-center text-xs text-slate-500">
                     {note.trim()}
                   </p>
                 )}
               </div>
 
               {/* Checkout Link */}
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <Link2 className="h-3 w-3" />
+              <div className="space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <Link2 className="h-3.5 w-3.5" />
                   Checkout Link
                 </label>
                 <div className="flex gap-2">
                   <input
                     readOnly
                     value={checkoutUrl}
-                    className="w-full truncate rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3 py-2 font-mono text-xs text-slate-300"
+                    className="w-full truncate rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700"
                   />
                   <button
                     type="button"
                     onClick={() => copyText("checkout", checkoutUrl)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3 py-2 font-mono text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-slate-100"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     {copiedKey === "checkout" ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[#10B981]" />
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
                         Copied
                       </>
                     ) : (
@@ -377,25 +348,25 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
               </div>
 
               {/* Solana Blink Link */}
-              <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  <Sparkles className="h-3 w-3 text-[#10B981]" />
+              <div className="space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
                   Solana Blink URL
                 </label>
                 <div className="flex gap-2">
                   <input
                     readOnly
                     value={blinkUrl}
-                    className="w-full truncate rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3 py-2 font-mono text-xs text-slate-300"
+                    className="w-full truncate rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700"
                   />
                   <button
                     type="button"
                     onClick={() => copyText("blink", blinkUrl)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#1A202C] bg-[#0B0E14] px-3 py-2 font-mono text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-slate-100"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     {copiedKey === "blink" ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[#10B981]" />
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
                         Copied
                       </>
                     ) : (
@@ -410,28 +381,28 @@ export function MerchantInvoiceForm({ preset }: { preset?: InvoicePreset | null 
 
               <Link
                 href={`/pay?${invoiceQuery}`}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#10B981] px-4 py-2.5 text-sm font-semibold text-[#0B0E14] transition hover:bg-emerald-400"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
               >
                 Open Customer Checkout
                 <ExternalLink className="h-4 w-4" />
               </Link>
             </div>
           ) : (
-            <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-[#1A202C] bg-[#0B0E14]/60 p-6 text-center">
-              <QrCode className="h-9 w-9 text-slate-600" />
-              <p className="mt-3 text-sm font-medium text-slate-300">
-                Select a sample case or enter a Solana address
+            <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+              <QrCode className="h-10 w-10 text-slate-300" />
+              <p className="mt-3 text-sm font-medium text-slate-700">
+                Enter an amount and your Solana address
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Your shareable checkout link, QR code, and Solana Blink will
-                appear here immediately.
+                appear here instantly.
               </p>
             </div>
           )}
         </div>
 
-        <p className="mt-6 border-t border-[#1A202C] pt-3 text-center font-mono text-[11px] text-slate-500">
-          Data by CoinGecko API
+        <p className="mt-6 border-t border-slate-100 pt-3 text-center text-xs font-medium text-slate-400">
+          Data by Coingecko API
         </p>
       </section>
     </div>

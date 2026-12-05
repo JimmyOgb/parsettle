@@ -1,10 +1,10 @@
 import { SiteShell } from "@/components/SiteShell";
-import { LandingHero } from "@/components/LandingHero";
+import { MerchantInvoiceForm } from "@/components/MerchantInvoiceForm";
 
 export default function HomePage() {
   return (
     <SiteShell>
-      <LandingHero />
+      <MerchantInvoiceForm />
     </SiteShell>
   );
 }
