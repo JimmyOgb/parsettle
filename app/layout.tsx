@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ParSettle — Local-Currency Solana Checkout",
+  title: "ParSettle — Institutional Solana Settlement Desk",
   description:
-    "Price in local currency, pay with any Solana token protected by live CoinGecko Rug Shield, and settle in USDC.",
+    "Price in local currency, pass live CoinGecko Rug Shield & slippage gates, and settle atomically in USDC on Solana.",
 };
 
 export default function RootLayout({
@@ -27,9 +27,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">
+      <body className="min-h-full flex flex-col bg-[#0B0E14] text-slate-100 selection:bg-emerald-500/20 selection:text-emerald-300">
         <SolanaProvider>{children}</SolanaProvider>
       </body>
     </html>

@@ -7,7 +7,18 @@
 
 *Instant fiat-denominated Solana USDC invoicing (NGN, USD, EUR) that locks live CoinGecko FX rates into shareable Solana Blinks so global freelancers and merchants get paid the exact amount in one click.*
 
-**[Live App](https://parsettle.vercel.app)** | **[▶ Watch 3-Min Demo Video](https://youtu.be/cuLKan7HyVM)** | **[Solana Blink (`actions.json`)](https://parsettle.vercel.app/actions.json)** | **[Default Blink Endpoint](https://parsettle.vercel.app/api/actions/pay)** | **[GitHub](https://github.com/JimmyOgb/parsettle)**
+**[Live App](https://parsettle.vercel.app)** | **[Settlement Desk (`/app`)](https://parsettle.vercel.app/app)** | **[Live Proof (`/proof`)](https://parsettle.vercel.app/proof)** | **[▶ Watch 3-Min Demo Video](https://youtu.be/cuLKan7HyVM)** | **[Solana Blink (`actions.json`)](https://parsettle.vercel.app/actions.json)** | **[GitHub](https://github.com/JimmyOgb/parsettle)**
+
+---
+
+## Navigation & Routes (Institutional Settlement Desk)
+
+| Route | Purpose | Key Capabilities |
+| :--- | :--- | :--- |
+| **`/`** | **Overview & Live Settlement Feed** | Real-time CoinGecko FX & Jupiter V2 quote/spread ticker pulling from `/api/rates`, `/api/token-check`, and `/api/swap/order`, plus the `01 → 03` walkthrough (**Live Quote → Slippage & Rug Gate → Verified Settlement**). |
+| **`/app`** | **Preloaded Settlement Desk** *(No Wallet Required)* | Wraps the invoice, QR, and Solana Blink workspace with 2 one-click sample cases (**Lagos SaaS Retainer 250,000 NGN** and **Manila Supplier Payout 15,000 PHP**) and an adversarial **Try to Break It** button probing `/api/token-check` with an unindexed mint and `/api/swap/order` with `amount: "0"`. |
+| **`/proof`** | **Wallet-Free Live Verifier** | Read-only telemetry checking live CoinGecko API health/latency, Solana RPC status, `/api/actions/pay`, and recent confirmed on-chain USDC signatures with `"Data by CoinGecko API"` attribution. |
+| **`/pay`** | **Customer Checkout & Blinks Flow** | Connects any Solana wallet, evaluates held tokens through live Rug Shield (`GREEN` / `YELLOW` / `RED`), and settles atomically to merchant `USDC`. |
 
 [![Watch 3-Minute Live Demo](https://img.youtube.com/vi/cuLKan7HyVM/maxresdefault.jpg)](https://youtu.be/cuLKan7HyVM)
 
@@ -32,8 +43,8 @@ Global freelancers and merchants in emerging markets price invoices in local cur
 
 Verify the live deployment at **[https://parsettle.vercel.app](https://parsettle.vercel.app)**:
 
-1. **Create a Fiat-Denominated Invoice (`/`):**
-   - Select `NGN` (or `USD`, `EUR`, `GBP`, `PHP`, `CAD`), enter `50000`, paste any Solana recipient address (or connect a wallet), and copy the generated **Checkout Link**, **QR Code**, or **Solana Blink**.
+1. **Run a Preloaded Invoice or Create Your Own (`/app`):**
+   - Click **Lagos SaaS Retainer (250,000 NGN)** or **Manila Supplier Payout (15,000 PHP)** to test the live quote and Rug Shield pre-flight without a wallet, click **Try to Break It** to trigger the blocking gate, or enter your own fiat amount and Solana address to copy the **Checkout Link**, **QR Code**, or **Solana Blink**.
 2. **Test the Live Rug Shield on Checkout (`/pay`):**
    - Open the generated `/pay` link, connect Phantom or Solflare, and compare a verified liquid token like **JUP** (`JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN` → `GREEN`) against an unlisted mint (`JUPyiwrYJF3MLUTXZerAtvZr7A76bJKA2T7NAszzCTJJ` → `RED` blocked).
 3. **Verify Live `/actions.json` & Primary API Route via `curl`:**
