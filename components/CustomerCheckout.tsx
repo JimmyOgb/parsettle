@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Loader2,
+  Lock,
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
@@ -658,6 +659,33 @@ export function CustomerCheckout({
                       )}
                     </div>
 
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2">
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Pool Depth
+                        </p>
+                        <p className="text-xs font-bold text-slate-900">
+                          {shield.metrics.poolDepthSummary}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2">
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Pool Age
+                        </p>
+                        <p className="text-xs font-bold text-slate-900">
+                          {shield.metrics.poolAgeLabel}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 bg-white px-3 py-2">
+                        <p className="text-[11px] font-medium text-slate-500">
+                          Mint &amp; Freeze
+                        </p>
+                        <p className="text-xs font-bold text-slate-900">
+                          {shield.metrics.authoritySummary}
+                        </p>
+                      </div>
+                    </div>
+
                     <ul className="space-y-1 text-xs text-slate-700">
                       {shield.reasons.map((reason, idx) => (
                         <li key={idx} className="flex items-start gap-1.5">
@@ -666,6 +694,18 @@ export function CustomerCheckout({
                         </li>
                       ))}
                     </ul>
+
+                    {shield.verdict === "RED" &&
+                      tokens.some((t) => t.mint === USDC_MINT) && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedMint(USDC_MINT)}
+                          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-white px-4 py-2.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50"
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                          Switch to Safe USDC Settlement
+                        </button>
+                      )}
                   </div>
                 ) : null}
               </div>
@@ -674,13 +714,25 @@ export function CustomerCheckout({
             {/* Payment Summary + Action */}
             {selectedToken && usdcNeeded !== null && (
               <div className="space-y-3 border-t border-slate-100 pt-4">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-600">Estimated amount to pay</span>
-                  <span className="font-bold text-slate-900">
-                    {estimatedTokenCost !== null
-                      ? `≈ ${estimatedTokenCost.toFixed(4)} ${shield?.metrics.symbol || selectedToken.symbol}`
-                      : "Price unavailable"}
-                  </span>
+                <div className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Customer Pays ({shield?.metrics.symbol || selectedToken.symbol})
+                    </p>
+                    <p className="text-sm font-bold text-slate-900">
+                      {estimatedTokenCost !== null
+                        ? `≈ ${estimatedTokenCost.toFixed(4)} ${shield?.metrics.symbol || selectedToken.symbol}`
+                        : "Price unavailable"}
+                    </p>
+                  </div>
+                  <div className="sm:text-right">
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Merchant Receives (USDC)
+                    </p>
+                    <p className="text-sm font-bold text-emerald-700">
+                      {usdcNeeded.toFixed(2)} USDC
+                    </p>
+                  </div>
                 </div>
 
                 {!hasSufficientBalance && estimatedTokenCost !== null && (
@@ -705,7 +757,11 @@ export function CustomerCheckout({
                     !hasSufficientBalance
                   }
                   onClick={handlePay}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  className={`flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white shadow-sm transition ${
+                    shield?.verdict === "RED"
+                      ? "cursor-not-allowed bg-rose-600 opacity-95"
+                      : "bg-emerald-600 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  }`}
                 >
                   {paying ? (
                     <>
@@ -713,7 +769,10 @@ export function CustomerCheckout({
                       Confirming in wallet…
                     </>
                   ) : shield?.verdict === "RED" ? (
-                    "Blocked by Rug Shield — Choose Another Token"
+                    <>
+                      <Lock className="h-4 w-4" />
+                      Settlement Locked — Thin Liquidity / High Risk
+                    </>
                   ) : (
                     `Pay ${formatFiat(amount, validCurrency!)} Now`
                   )}

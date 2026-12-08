@@ -17,7 +17,7 @@
 
 ## Why People Would Use This Next Week (Usefulness & Real-World Fit)
 
-Global freelancers and merchants in emerging markets price invoices in local currencies (`NGN`, `USD`, `EUR`, `GBP`, `PHP`, `CAD`), yet crypto checkout tools force them to do manual FX math while forcing customers to leave checkout, swap `SOL` or SPL tokens on a DEX, and risk sending illiquid tokens. **ParSettle** lets merchants create a fiat-denominated invoice in 10 seconds and settle atomically in `USDC`, while customers pay with any token they already hold behind a plain-English **Rug Shield** (`GREEN` / `YELLOW` / `RED`).
+Global freelancers and merchants in emerging markets price invoices in local currencies (`NGN`, `PHP`, `EUR`, `GBP`, `CAD`, `AUD`, `MYR`, `USD`), yet crypto checkout tools force them to do manual FX math while forcing customers to leave checkout, swap `SOL` or SPL tokens on a DEX, and risk sending illiquid tokens. **ParSettle** lets merchants create a fiat-denominated invoice in 10 seconds and settle atomically in `USDC`, while customers pay with any token they already hold behind a plain-English **Pre-Pay Safety Card / Rug Shield** (`GREEN` / `YELLOW` / `RED`).
 
 ### Cache TTL Notes
 - **Live CoinGecko Pro & Onchain Data:** Real-time `USDC` FX rates, batched wallet SPL token prices, pool depth, and holder concentration with zero hardcoded prices or mocks.
@@ -33,9 +33,9 @@ Global freelancers and merchants in emerging markets price invoices in local cur
 Verify the live deployment at **[https://parsettle.vercel.app](https://parsettle.vercel.app)**:
 
 1. **Create a Fiat-Denominated Invoice (`/`):**
-   - Select `NGN` (or `USD`, `EUR`, `GBP`, `PHP`, `CAD`), enter `50000`, paste any Solana recipient address (or connect a wallet), and copy the generated **Checkout Link**, **QR Code**, or **Solana Blink**.
-2. **Test the Live Rug Shield on Checkout (`/pay`):**
-   - Open the generated `/pay` link, connect Phantom or Solflare, and compare a verified liquid token like **JUP** (`JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN` → `GREEN`) against an unlisted mint (`JUPyiwrYJF3MLUTXZerAtvZr7A76bJKA2T7NAszzCTJJ` → `RED` blocked).
+   - Select any of the 8 supported fiat currencies (`NGN`, `PHP`, `EUR`, `GBP`, `CAD`, `AUD`, `MYR`, `USD`), or click **Safe Settlement (`₦150,000 NGN → USDC`)** in the Quick Demo Presets strip to populate a live invoice, run CoinGecko FX + Onchain safety checks, and copy the generated **Checkout Link**, **QR Code**, or **Solana Blink**.
+2. **Test the Live Thin-Liquidity Gate (`/` & `/pay`):**
+   - Click **Test Thin-Liquidity Gate** (or test an unlisted mint on `/pay`) to see the live CoinGecko Onchain check lock the settlement CTA in red with a plain-English risk reason and a 1-click **Switch to Safe USDC Settlement** recovery button.
 3. **Verify Live `/actions.json` & Primary API Route via `curl`:**
    ```bash
    curl -s https://parsettle.vercel.app/actions.json
@@ -45,47 +45,45 @@ Verify the live deployment at **[https://parsettle.vercel.app](https://parsettle
 
 ---
 
-## CoinGecko Data at Work (Architecture & Endpoints)
+## How Coingecko API Is Used
 
 ```mermaid
 flowchart LR
-    U["Merchant / Customer / Blink Client"] -->|"GET /api/rates, /api/token-check, /api/actions/pay"| API["Next.js Server Proxy + Edge Cache"]
+    U["Merchant / Customer / Blink Client"] -->|"GET /api/rates, /api/token-prices, /api/token-check, /api/actions/pay"| API["Next.js Server Proxy + Edge Cache"]
     API -->|"FX Rates, Token Prices, Pools, Holders"| CG["CoinGecko Pro & Onchain API"]
     API -->|"Swap Order & Execution"| JUP["Jupiter Swap V2 (/swap/v2/order, /execute)"]
     API -->|"Mint & Freeze Authority Check"| RPC["Solana Mainnet RPC"]
 ```
 
-| Endpoint | Purpose in App | Cache TTL |
-| :--- | :--- | :--- |
-| `/simple/price?ids=usd-coin&vs_currencies=...` | Live `USDC` FX rates (`NGN`, `USD`, `EUR`, `GBP`, `PHP`, `CAD`) via `/api/rates` | 60s |
-| `/onchain/simple/networks/solana/token_price/{addresses}` | Batched live USD prices for customer wallet SPL tokens via `/api/token-prices` | 20s |
-| `/onchain/networks/solana/tokens/{address}/info` | Token verification metadata (`gt_verified`, `gt_score`) for Rug Shield (`/api/token-check`) | 30s |
-| `/onchain/networks/solana/tokens/{address}/pools?page=1` | Live pool liquidity depth and 24h volatility for Rug Shield (`/api/token-check`) | 30s |
-| `/onchain/networks/solana/tokens/{address}/top_holders` | Top-10 holder concentration check for Rug Shield (/api/token-check) | 60s server TTL |
+| App Route | CoinGecko Endpoint(s) | Exact Source File(s) | User-Facing Feature |
+| :--- | :--- | :--- | :--- |
+| `/api/rates` | `/simple/price?ids=usd-coin&vs_currencies=ngn,php,eur,gbp,cad,aud,myr,usd` | [`app/api/rates/route.ts`](app/api/rates/route.ts), [`lib/constants.ts`](lib/constants.ts) | Live fiat-to-USDC conversion across all 8 currencies in [`MerchantInvoiceForm.tsx`](components/MerchantInvoiceForm.tsx), [`CustomerCheckout.tsx`](components/CustomerCheckout.tsx), and [`app/api/actions/pay/route.ts`](app/api/actions/pay/route.ts) |
+| `/api/token-prices` | `/onchain/simple/networks/solana/token_price/{addresses}` | [`app/api/token-prices/route.ts`](app/api/token-prices/route.ts) | Real-time USD valuation of customer-held SPL tokens & Customer Pays vs. Merchant Receives (USDC) sizing |
+| `/api/token-check` | `/onchain/networks/solana/tokens/{address}/info`, `/pools?page=1`, `/top_holders`, `/token_price/{address}` | [`app/api/token-check/route.ts`](app/api/token-check/route.ts), [`lib/rug-shield.ts`](lib/rug-shield.ts) | Plain-language Pre-Pay Safety Card (pool depth, pool age, mint/freeze status) & red thin-liquidity settlement gate |
 
 **Data by Coingecko API**
 
 ---
 
-## Solana Integration
+## How Solana Is Used
 
-- **Jupiter Swap V2 (`/swap/v2/order` & `/execute`):** Atomically swaps any customer-held SPL token or `SOL` directly to the merchant's `USDC` account in a single signed `VersionedTransaction`.
-- **Direct SPL USDC Settlement:** Uses `@solana/spl-token` (`createAssociatedTokenAccountIdempotentInstruction` + `createTransferCheckedInstruction`) when the customer already holds `USDC`.
+- **Jupiter Swap V2 (`/swap/v2/order` & `/execute`):** Atomically swaps any customer-held SPL token or `SOL` directly into the merchant's `USDC` account in a single signed `VersionedTransaction` ([`app/api/swap/order/route.ts`](app/api/swap/order/route.ts), [`app/api/swap/execute/route.ts`](app/api/swap/execute/route.ts)).
+- **Direct SPL USDC Settlement:** Uses `@solana/spl-token` (`createAssociatedTokenAccountIdempotentInstruction` + `createTransferCheckedInstruction`) when the customer already holds `USDC` ([`components/CustomerCheckout.tsx`](components/CustomerCheckout.tsx)).
 - **Wallet Adapter & Live Balances:** Uses `@solana/wallet-adapter-react` (Phantom, Solflare, Wallet Standard) and `@solana/web3.js` (`getBalance`, `getParsedTokenAccountsByOwner`) across `TOKEN_PROGRAM_ID` and `TOKEN_2022_PROGRAM_ID`.
-- **On-Chain Freeze Authority Check:** Queries `getParsedAccountInfo` in `lib/rug-shield.ts` to flag active `freezeAuthority` mints as `RED`.
-- **Solana Actions & Blinks v2.1.3:** Exposes `/actions.json` and `/api/actions/pay` with `Access-Control-Allow-Origin: *`, `X-Action-Version: 2.1.3`, and `X-Blockchain-Ids: solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`.
+- **On-Chain Mint & Freeze Authority Check:** Queries `getParsedAccountInfo` in [`lib/rug-shield.ts`](lib/rug-shield.ts) to verify mint/freeze lock status and flag active `freezeAuthority` mints as `RED`.
+- **Solana Actions & Blinks v2.1.3:** Exposes [`app/actions.json/route.ts`](app/actions.json/route.ts) and [`app/api/actions/pay/route.ts`](app/api/actions/pay/route.ts) with `Access-Control-Allow-Origin: *`, `X-Action-Version: 2.1.3`, and `X-Blockchain-Ids: solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`.
 
 ---
 
 ## Screenshots
 
-| Merchant Invoice Creator (`/`) | Customer Checkout (`/pay`) |
+| Safe Settlement (`₦150,000 NGN → USDC`) | Blocked Thin-Liquidity Gate (`RED` + 1-Click Recovery) |
 | :---: | :---: |
-| ![Merchant Invoice Creator](docs/screenshots/merchant-invoice.png) | ![Customer Checkout](docs/screenshots/customer-checkout.png) |
+| ![Safe Settlement](docs/screenshots/01-invoice-safe-settlement.png) | ![Blocked Thin-Liquidity Gate](docs/screenshots/02-blocked-thin-liquidity.png) |
 
-| Rug Shield `GREEN` (Safe to Pay) | Rug Shield `RED` (Blocked) |
-| :---: | :---: |
-| ![Rug Shield Green](docs/screenshots/checkout-green.png) | ![Rug Shield Red](docs/screenshots/checkout-red.png) |
+| Live QR + Copyable Solana Blink Checkout |
+| :---: |
+| ![Blink QR Checkout](docs/screenshots/03-blink-qr-checkout.png) |
 
 ---
 
@@ -115,3 +113,7 @@ npm run dev
 | JUPITER_API_KEY | Server-side Jupiter Swap V2 authentication |
 | NEXT_PUBLIC_SOLANA_RPC_URL | Solana RPC URL for chain access |
 | NEXT_PUBLIC_APP_URL | Canonical origin for generated checkout and Blink links |
+
+---
+
+*Data by Coingecko API*

@@ -24,6 +24,12 @@ export interface RugShieldReport {
     gtScore: number | null;
     gtVerified: boolean;
     poolCount: number;
+    poolAgeDays: number | null;
+    poolAgeLabel: string;
+    mintAuthorityLocked: boolean | null;
+    freezeAuthorityLocked: boolean | null;
+    authoritySummary: string;
+    poolDepthSummary: string;
   };
   attribution: "Data by Coingecko API";
 }
@@ -53,6 +59,7 @@ interface CgTokenPoolsResponse {
   data?: Array<{
     attributes?: {
       name?: string;
+      pool_created_at?: string;
       total_reserve_in_usd?: string;
       volume_usd?: { h24?: string };
       price_change_percentage?: { h24?: string };
@@ -94,6 +101,15 @@ function formatUsdCompact(n: number): string {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1_000) return `$${(n / 1_000).toFixed(1)}K`;
   return `$${n.toFixed(0)}`;
+}
+
+function formatPoolAge(days: number | null): string {
+  if (days === null) return "No active pool";
+  if (days >= 730) return `${Math.floor(days / 365)}+ years`;
+  if (days >= 365) return "1+ year";
+  if (days >= 60) return `${Math.floor(days / 30)} months`;
+  if (days >= 1) return `${days} day${days === 1 ? "" : "s"}`;
+  return "< 1 day old";
 }
 
 export async function evaluateTokenRugShield(
@@ -176,21 +192,54 @@ export async function evaluateTokenRugShield(
   const gtVerified = Boolean(infoAttrs?.gt_verified);
   const holderCount = infoAttrs?.holders?.count ?? null;
 
-  // Check on-chain mint freeze authority for unverified tokens
+  // Compute oldest pool age from CoinGecko Onchain pools
+  let poolAgeDays: number | null = null;
+  for (const p of pools) {
+    const createdAt = p.attributes?.pool_created_at;
+    if (!createdAt) continue;
+    const ms = Date.parse(createdAt);
+    if (!Number.isFinite(ms)) continue;
+    const days = Math.max(0, Math.floor((Date.now() - ms) / 86_400_000));
+    if (poolAgeDays === null || days > poolAgeDays) {
+      poolAgeDays = days;
+    }
+  }
+  const poolAgeLabel = formatPoolAge(poolAgeDays);
+
+  // Check on-chain mint & freeze authority
+  let mintAuthorityLocked: boolean | null = null;
+  let freezeAuthorityLocked: boolean | null = null;
   let hasUnverifiedFreezeAuthority = false;
-  if (!gtVerified && address !== USDC_MINT && address !== WSOL_MINT) {
+
+  if (address === USDC_MINT) {
+    mintAuthorityLocked = false;
+    freezeAuthorityLocked = false;
+  } else if (address === WSOL_MINT) {
+    mintAuthorityLocked = true;
+    freezeAuthorityLocked = true;
+  } else {
     try {
       const rpcUrl =
         process.env.NEXT_PUBLIC_SOLANA_RPC_URL?.trim() ||
         "https://api.mainnet-beta.solana.com";
       const conn = new Connection(rpcUrl, "confirmed");
-      const acct = await conn.getParsedAccountInfo(new PublicKey(address));
-      const parsed = acct.value?.data;
+      const acct = await Promise.race([
+        conn.getParsedAccountInfo(new PublicKey(address)),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
+      ]);
+      const parsed = acct?.value?.data;
       if (parsed && typeof parsed === "object" && "parsed" in parsed) {
-        const freezeAuth = (
-          parsed.parsed as { info?: { freezeAuthority?: string | null } }
-        )?.info?.freezeAuthority;
-        if (freezeAuth) {
+        const info = (
+          parsed.parsed as {
+            info?: {
+              mintAuthority?: string | null;
+              freezeAuthority?: string | null;
+            };
+          }
+        )?.info;
+        mintAuthorityLocked = !info?.mintAuthority;
+        freezeAuthorityLocked = !info?.freezeAuthority;
+        if (!gtVerified && info?.freezeAuthority) {
           hasUnverifiedFreezeAuthority = true;
         }
       }
@@ -198,6 +247,26 @@ export async function evaluateTokenRugShield(
       // Ignore RPC check errors so CoinGecko verdict still returns
     }
   }
+
+  let authoritySummary = "Authority status unavailable";
+  if (address === USDC_MINT) {
+    authoritySummary = "Verified native USDC";
+  } else if (mintAuthorityLocked === true && freezeAuthorityLocked === true) {
+    authoritySummary = "Mint & freeze locked";
+  } else if (mintAuthorityLocked === false && freezeAuthorityLocked === false) {
+    authoritySummary = "Mint & freeze authorities active";
+  } else if (freezeAuthorityLocked === false) {
+    authoritySummary = "Freeze authority active";
+  } else if (mintAuthorityLocked === false) {
+    authoritySummary = "Mint authority active";
+  }
+
+  const poolDepthSummary =
+    pools.length === 0
+      ? "No active pool ($0)"
+      : liquidityUsd >= 250_000
+        ? `${formatUsdCompact(liquidityUsd)} deep pool`
+        : `${formatUsdCompact(liquidityUsd)} thin pool`;
 
   const isBlueChipVerified =
     gtVerified &&
@@ -211,19 +280,19 @@ export async function evaluateTokenRugShield(
 
   if (priceUsd === null || pools.length === 0) {
     redReasons.push(
-      "No active trading market was found for this token, so it cannot be safely converted."
+      "Blocked: unindexed or no active trading pool found — high slippage risk for merchant settlement."
     );
   }
 
   if (hasUnverifiedFreezeAuthority) {
     redReasons.push(
-      "The token creator still has permission to freeze wallets holding this token."
+      "Blocked: token creator still holds freeze authority over user wallets."
     );
   }
 
   if (liquidityUsd < 50_000) {
     redReasons.push(
-      `Very low market depth (${formatUsdCompact(liquidityUsd)} available) — your payment could lose significant value during conversion.`
+      `Blocked: thin pool depth (${formatUsdCompact(liquidityUsd)} available) / high slippage risk for merchant settlement.`
     );
   } else if (liquidityUsd < 250_000) {
     yellowReasons.push(
@@ -231,7 +300,7 @@ export async function evaluateTokenRugShield(
     );
   } else {
     greenReasons.push(
-      `Strong market depth (${formatUsdCompact(liquidityUsd)} available) for smooth conversion.`
+      `Deep liquidity pool (${formatUsdCompact(liquidityUsd)} available, ${poolAgeLabel}) for low-slippage conversion.`
     );
   }
 
@@ -284,16 +353,21 @@ export async function evaluateTokenRugShield(
   }
 
   let verdict: RugShieldVerdict = "GREEN";
-  let headline = "Safe to pay with this token";
+  let headline =
+    address === USDC_MINT
+      ? "Safe to pay: verified native USDC settlement"
+      : mintAuthorityLocked && freezeAuthorityLocked
+        ? "Safe to pay: deep liquidity pool, mint locked"
+        : "Safe to pay: deep liquidity pool verified";
   let reasons = greenReasons;
 
   if (redReasons.length > 0) {
     verdict = "RED";
-    headline = "High risk — choose another token";
+    headline = "Blocked: thin pool depth / high slippage risk for merchant settlement";
     reasons = [...redReasons, ...yellowReasons];
   } else if (yellowReasons.length > 0) {
     verdict = "YELLOW";
-    headline = "Use caution — review details before paying";
+    headline = "Use caution — review pool depth before paying";
     reasons = [...yellowReasons, ...greenReasons];
   }
 
@@ -321,6 +395,12 @@ export async function evaluateTokenRugShield(
       gtScore,
       gtVerified,
       poolCount: pools.length,
+      poolAgeDays,
+      poolAgeLabel,
+      mintAuthorityLocked,
+      freezeAuthorityLocked,
+      authoritySummary,
+      poolDepthSummary,
     },
     attribution: "Data by Coingecko API",
   };
