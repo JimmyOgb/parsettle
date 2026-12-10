@@ -61,7 +61,7 @@ flowchart LR
 | `/api/token-prices` | `/onchain/simple/networks/solana/token_price/{addresses}` | [`app/api/token-prices/route.ts`](app/api/token-prices/route.ts) | Real-time USD valuation of customer-held SPL tokens & Customer Pays vs. Merchant Receives (USDC) sizing |
 | `/api/token-check` | `/onchain/networks/solana/tokens/{address}/info`, `/pools?page=1`, `/top_holders`, `/token_price/{address}` | [`app/api/token-check/route.ts`](app/api/token-check/route.ts), [`lib/rug-shield.ts`](lib/rug-shield.ts) | Plain-language Pre-Pay Safety Card (pool depth, pool age, mint/freeze status) & red thin-liquidity settlement gate |
 
-**Data by Coingecko API**
+**Data by CoinGecko API**
 
 ---
 
@@ -116,4 +116,4 @@ npm run dev
 
 ---
 
-*Data by Coingecko API*
+*Data by CoinGecko API*

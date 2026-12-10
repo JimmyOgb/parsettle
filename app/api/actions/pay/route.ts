@@ -105,7 +105,7 @@ export async function GET(req: NextRequest) {
         type: "action",
         icon: `${appUrl}/parsettle-icon.svg`,
         title: `Pay ${fiatDisplay} (${usdcDisplay} USDC)`,
-        description: `${note} · Merchant settles in USDC. Data by Coingecko API.`,
+        description: `${note} · Merchant settles in USDC. Data by CoinGecko API.`,
         label: `Pay ${usdcDisplay} USDC`,
         links: {
           actions: [

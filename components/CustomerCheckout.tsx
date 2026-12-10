@@ -481,7 +481,7 @@ export function CustomerCheckout({
           <ExternalLink className="h-4 w-4" />
         </a>
         <p className="mt-6 text-xs font-medium text-slate-400">
-          Data by Coingecko API
+          Data by CoinGecko API
         </p>
       </div>
     );
@@ -530,7 +530,7 @@ export function CustomerCheckout({
             </code>
           </span>
           <span className="font-medium text-slate-600">
-            Data by Coingecko API
+            Data by CoinGecko API
           </span>
         </div>
       </section>
@@ -625,7 +625,7 @@ export function CustomerCheckout({
                     Rug Shield Safety Check
                   </span>
                   <span className="text-xs font-medium text-slate-500">
-                    Data by Coingecko API
+                    Data by CoinGecko API
                   </span>
                 </div>
 

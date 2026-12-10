@@ -46,7 +46,7 @@ export async function GET() {
         base: "USDC",
         rates,
         lastUpdatedAt: usdc.last_updated_at ?? Math.floor(Date.now() / 1000),
-        attribution: "Data by Coingecko API",
+        attribution: "Data by CoinGecko API",
       },
       {
         headers: {

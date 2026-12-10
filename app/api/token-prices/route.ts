@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         prices,
-        attribution: "Data by Coingecko API",
+        attribution: "Data by CoinGecko API",
       },
       {
         headers: {

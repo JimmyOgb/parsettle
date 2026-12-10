@@ -357,7 +357,7 @@ export function MerchantInvoiceForm() {
                   ? `1 USDC = ${formatFiat(liveRate, currency)}`
                   : "Live rate from CoinGecko"}
               </span>
-              <span className="font-medium">Data by Coingecko API</span>
+              <span className="font-medium">Data by CoinGecko API</span>
             </div>
           </div>
 
@@ -434,7 +434,7 @@ export function MerchantInvoiceForm() {
                   Pre-Pay Safety Check ({previewSymbol})
                 </span>
                 <span className="text-xs font-medium text-slate-500">
-                  Data by Coingecko API
+                  Data by CoinGecko API
                 </span>
               </div>
 
@@ -691,7 +691,7 @@ export function MerchantInvoiceForm() {
         </div>
 
         <p className="mt-6 border-t border-slate-100 pt-3 text-center text-xs font-medium text-slate-400">
-          Data by Coingecko API
+          Data by CoinGecko API
         </p>
       </section>
     </div>

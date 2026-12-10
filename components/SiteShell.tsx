@@ -52,7 +52,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
             ParSettle — Zero-jargon local-currency checkout settling in USDC on
             Solana.
           </p>
-          <p className="font-medium text-slate-700">Data by Coingecko API</p>
+          <p className="font-medium text-slate-700">Data by CoinGecko API</p>
         </div>
       </footer>
     </div>

@@ -31,7 +31,7 @@ export interface RugShieldReport {
     authoritySummary: string;
     poolDepthSummary: string;
   };
-  attribution: "Data by Coingecko API";
+  attribution: "Data by CoinGecko API";
 }
 
 interface CgTokenInfoResponse {
@@ -402,6 +402,6 @@ export async function evaluateTokenRugShield(
       authoritySummary,
       poolDepthSummary,
     },
-    attribution: "Data by Coingecko API",
+    attribution: "Data by CoinGecko API",
   };
 }
