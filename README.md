@@ -97,6 +97,11 @@ flowchart LR
 
 Cache behavior in code: /api/rates returns s-maxage=60 and stale-while-revalidate=30; /api/token-prices returns 20/10 seconds; /api/token-check returns 30/15 seconds. CoinGecko requests additionally use server TTLs of 20–60 seconds. These headers are route-specific.
 
+## What's Next & Sustainability
+
+- **Post-Hackathon Roadmap:** Add downloadable merchant accounting/tax receipts, recurring invoice links, and reliable local off-ramp integrations (NGN, PHP, MYR, EUR, GBP) so freelancers and merchants don't have to hold USDC long-term.
+- **Sustainable Business Model (Zero-Incentive Fit):** Cross-border merchants typically lose 2%–7% to traditional FX spreads and processors; ParSettle targets a lightweight 0.25%–0.50% (25–50 bps) settlement fee via Jupiter routing plus optional merchant SaaS features, keeping API burn low and event-driven.
+
 ## Run Locally (Reproducible Setup)
 
 ~~~bash
